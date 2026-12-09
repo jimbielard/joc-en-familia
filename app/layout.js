@@ -1,0 +1,1 @@
+import './style.css'; export const metadata={title:'Joc en Família'}; export default function Layout({children}){return <html lang="ca"><body>{children}</body></html>}
