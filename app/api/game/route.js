@@ -23,7 +23,7 @@ export async function GET(req){
   const sql=await db();
   const rows=await sql`SELECT state FROM jef_game WHERE room='main'`;
   const state=rows[0]?.state||null;
-  return Response.json({state:isHost(req)?state:publicState(state)},{headers:{'Cache-Control':'no-store'}});
+  const host=isHost(req); return Response.json({state:host?state:publicState(state),host},{headers:{'Cache-Control':'no-store'}});
 }
 export async function POST(req){
   if(!isHost(req))return Response.json({error:'Unauthorized'},{status:401});
