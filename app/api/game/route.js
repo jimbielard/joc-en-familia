@@ -1,5 +1,35 @@
 import {neon} from '@neondatabase/serverless';
+import {createHash,timingSafeEqual} from 'node:crypto';
 export const dynamic='force-dynamic';
+const HOST_HASH='9020ad8c6b24e87f1c2f9841e7a5be248789a4d891be233075ed849db1ca263b';
+function isHost(req){
+  const token=req.headers.get('x-host-token')||'';
+  const got=createHash('sha256').update(token).digest();
+  const expected=Buffer.from(HOST_HASH,'hex');
+  return got.length===expected.length&&timingSafeEqual(got,expected);
+}
 async function db(){const sql=neon(process.env.DATABASE_URL);await sql`CREATE TABLE IF NOT EXISTS jef_game (room text PRIMARY KEY, state jsonb NOT NULL)`;return sql}
-export async function GET(){const sql=await db();const rows=await sql`SELECT state FROM jef_game WHERE room='main'`;return Response.json({state:rows[0]?.state||null},{headers:{'Cache-Control':'no-store'}})}
-export async function POST(req){const {state}=await req.json();if(!state||!Array.isArray(state.teams)||!Array.isArray(state.bank))return Response.json({error:'Invalid state'},{status:400});const sql=await db();await sql`INSERT INTO jef_game(room,state) VALUES('main',${JSON.stringify(state)}::jsonb) ON CONFLICT(room) DO UPDATE SET state=EXCLUDED.state`;return Response.json({ok:true})}
+function publicState(state){
+  if(!state)return null;
+  const bank=(state.bank||[]).map((q,i)=>{
+    const current=i===state.index;
+    const visible=current&&state.revealed;
+    const {answer,song,artist,...rest}=q;
+    return {...rest,answer:visible?answer:''};
+  });
+  return {...state,bank};
+}
+export async function GET(req){
+  const sql=await db();
+  const rows=await sql`SELECT state FROM jef_game WHERE room='main'`;
+  const state=rows[0]?.state||null;
+  return Response.json({state:isHost(req)?state:publicState(state)},{headers:{'Cache-Control':'no-store'}});
+}
+export async function POST(req){
+  if(!isHost(req))return Response.json({error:'Unauthorized'},{status:401});
+  const {state}=await req.json();
+  if(!state||!Array.isArray(state.teams)||!Array.isArray(state.bank))return Response.json({error:'Invalid state'},{status:400});
+  const sql=await db();
+  await sql`INSERT INTO jef_game(room,state) VALUES('main',${JSON.stringify(state)}::jsonb) ON CONFLICT(room) DO UPDATE SET state=EXCLUDED.state`;
+  return Response.json({ok:true});
+}
