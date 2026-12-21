@@ -5,7 +5,7 @@ const HOST_HASH='d5e504582f5e5245d3a980a342b33d16c396ffd667126406918251f6c2c45f4
 function isHost(req){
   const token=req.headers.get('x-host-token')||'';
   const got=createHash('sha256').update(token).digest();
-  const expected=Buffer.from(HOST_HASH,'hex');
+  const expected=(process.env.JOC_HOST_PIN ? createHash('sha256').update(process.env.JOC_HOST_PIN).digest() : Buffer.from(HOST_HASH,'hex'));
   return got.length===expected.length&&timingSafeEqual(got,expected);
 }
 async function db(){const sql=neon(process.env.DATABASE_URL);await sql`CREATE TABLE IF NOT EXISTS jef_game (room text PRIMARY KEY, state jsonb NOT NULL)`;return sql}

@@ -2,7 +2,7 @@ import {neon} from '@neondatabase/serverless';
 import {createHash,timingSafeEqual} from 'node:crypto';
 export const dynamic='force-dynamic';
 const HOST_HASH='d5e504582f5e5245d3a980a342b33d16c396ffd667126406918251f6c2c45f42';
-function isHost(req){const token=req.headers.get('x-host-token')||'';const got=createHash('sha256').update(token).digest();const exp=Buffer.from(HOST_HASH,'hex');return got.length===exp.length&&timingSafeEqual(got,exp)}
+function isHost(req){const token=req.headers.get('x-host-token')||'';const got=createHash('sha256').update(token).digest();const exp=(process.env.JOC_HOST_PIN ? createHash('sha256').update(process.env.JOC_HOST_PIN).digest() : Buffer.from(HOST_HASH,'hex'));return got.length===exp.length&&timingSafeEqual(got,exp)}
 async function db(){const sql=neon(process.env.DATABASE_URL);await sql`CREATE TABLE IF NOT EXISTS jef_answers (round_id text NOT NULL, team text NOT NULL, answer text NOT NULL, wager integer NOT NULL DEFAULT 0, PRIMARY KEY(round_id,team))`;return sql}
 export async function GET(req){
   if(!isHost(req))return Response.json({error:'Unauthorized'},{status:401});

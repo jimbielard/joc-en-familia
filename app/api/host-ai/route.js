@@ -1,7 +1,7 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
 export const dynamic='force-dynamic';
 const HOST_HASH='d5e504582f5e5245d3a980a342b33d16c396ffd667126406918251f6c2c45f42';
-function isHost(req){const token=req.headers.get('x-host-token')||'';const got=createHash('sha256').update(token).digest();const exp=Buffer.from(HOST_HASH,'hex');return got.length===exp.length&&timingSafeEqual(got,exp)}
+function isHost(req){const token=req.headers.get('x-host-token')||'';const got=createHash('sha256').update(token).digest();const exp=(process.env.JOC_HOST_PIN ? createHash('sha256').update(process.env.JOC_HOST_PIN).digest() : Buffer.from(HOST_HASH,'hex'));return got.length===exp.length&&timingSafeEqual(got,exp)}
 export async function POST(req){
   if(!isHost(req))return Response.json({error:'Unauthorized'},{status:401});
   if(!process.env.OPENAI_API_KEY)return Response.json({error:'OPENAI_API_KEY missing'},{status:503});
