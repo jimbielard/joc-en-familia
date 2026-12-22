@@ -19,7 +19,7 @@ export async function POST(req){
   const rows=await sql`SELECT state FROM jef_game WHERE room='main'`;
   const s=rows[0]?.state;
   const t=s?.teams?.find(t=>String(t.id)===team&&t.active);
-  if(!t||s.answerId!==round||s.revealed||wager>Math.max(0,t.score))return Response.json({error:'Closed or invalid'},{status:409});
+  if(!t||s.answerId!==round||s.revealed||s.answersClosed||s.showPodium||(s.deadline&&Date.now()>=s.deadline)||wager>Math.max(0,t.score))return Response.json({error:'Closed or invalid'},{status:409});
   await sql`INSERT INTO jef_answers(round_id,team,answer,wager) VALUES(${round},${team},${answer},${wager}) ON CONFLICT DO NOTHING`;
   return Response.json({ok:true});
 }
