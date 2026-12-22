@@ -14,7 +14,7 @@ function publicState(state){
   const bank=(state.bank||[]).map((q,i)=>{
     const current=i===state.index;
     const visible=current&&state.revealed;
-    const {answer,song,artist,...rest}=q;
+    const {answer,song,artist,localTrack,trackId,audio,...rest}=q;
     return {...rest,answer:visible?answer:''};
   });
   return {...state,bank};
